@@ -303,87 +303,60 @@ def test_z_storage_z_sub(pyrun):
     pub_key = f"{key}/pub"
     z_storage = pyrun("z_storage.py", ["--key", f"{key}/**"])
     z_sub = pyrun("z_sub.py", ["--key", f"{key}/**"])
-    time.sleep(3)
-    ## z_put: Put one message (to storage & sub)
+    z_storage.wait_for_output("Press CTRL-C to quit...")
+    z_sub.wait_for_output("Press CTRL-C to quit...")
+
     z_put = pyrun("z_put.py", ["--key", key])
-    time.sleep(1)
-    ## z_pub: Put two messages (to storage & sub)
-    pub = pyrun("z_pub.py", ["--key", pub_key, "--iter=2"])
-    time.sleep(1)
-    z_get = pyrun("z_get.py", [f"-s={key}"])
     if error := z_put.status():
         z_put.dbg()
-        z_put.errors.append(error)
+        pytest.fail(error)
 
-    if error := z_get.status():
-        z_get.dbg()
-        z_get.errors.append(error)
+    z_storage.wait_for_output(f"Received SampleKind.PUT ('{key}': 'Put from Python!')")
+    z_sub.wait_for_output(f"Received SampleKind.PUT ('{key}': 'Put from Python!')")
 
-    if not (f"Received ('{key}': 'Put from Python!')" in "".join(z_get.stdout)):
-        z_get.dbg()
-        z_get.errors.append("z_get didn't get a response from z_storage about put")
-    if any(("z_get" in error) for error in z_get.errors):
-        z_get.dbg()
-    time.sleep(1)
+    pub = pyrun("z_pub.py", ["--key", pub_key, "--iter=2"])
+    if error := pub.status():
+        pub.dbg()
+        pytest.fail(error)
+    z_storage.wait_for_output(
+        f"Received SampleKind.PUT ('{pub_key}': '[   1] Pub from Python!')"
+    )
+    z_sub.wait_for_output(
+        f"Received SampleKind.PUT ('{pub_key}': '[   1] Pub from Python!')"
+    )
+
+    reply = f"Received ('{key}': 'Put from Python!')"
+    z_get_before = pyrun("z_get.py", [f"-s={key}"])
+    if error := z_get_before.status():
+        z_get_before.dbg()
+        pytest.fail(error)
+    before_output = "".join(z_get_before.stdout)
+    assert reply in before_output, before_output
 
     z_delete = pyrun("z_delete.py", ["--key", key])
     if error := z_delete.status():
         z_delete.dbg()
-        z_delete.errors.append(error)
-    time.sleep(1)
+        pytest.fail(error)
+    z_storage.wait_for_output(f"Received SampleKind.DELETE ('{key}': '')")
+    z_sub.wait_for_output(f"Received SampleKind.DELETE ('{key}': '')")
 
-    ## z_get: Unable to get put from storage
-    z_get = pyrun("z_get.py", [f"-s={key}"])
-    if error := z_get.status():
-        z_get.dbg()
-        z_get.errors.append(error)
-    if f"Received ('{key}': 'Put from Python!')" in "".join(z_get.stdout):
-        z_storage.dbg()
-        z_get.errors.append(
-            "z_get did get a response from z_storage about put after delete"
-        )
-    if any(("z_get" in error) for error in z_get.errors):
-        z_get.dbg()
-    time.sleep(1)
+    z_get_after = pyrun("z_get.py", [f"-s={key}"])
+    if error := z_get_after.status():
+        z_get_after.dbg()
+        pytest.fail(error)
+    after_output = "".join(z_get_after.stdout)
+    assert reply not in after_output, after_output
 
-    ## z_sub: Should receive put, pub and delete
     if error := z_sub.interrupt():
         z_sub.dbg()
-        z_sub.errors.append(error)
-    subout = "".join(z_sub.stdout)
-    if not (f"Received SampleKind.PUT ('{key}': 'Put from Python!')" in subout):
-        z_sub.errors.append("z_sub didn't catch put")
-    if not (
-        f"Received SampleKind.PUT ('{pub_key}': '[   1] Pub from Python!')" in subout
-    ):
-        z_sub.errors.append("z_sub didn't catch second z_pub")
-    if not (f"Received SampleKind.DELETE ('{key}': '')" in subout):
-        z_sub.errors.append("z_sub didn't catch delete")
-    if any(("z_sub" in error) for error in z_sub.errors):
-        z_sub.dbg()
+        pytest.fail(error)
 
-    ## z_storage: Should receive put, pub, delete, and query
     if error := z_storage.interrupt():
         z_storage.dbg()
-        z_storage.errors.append(error)
-    storageout = "".join(z_storage.stdout)
-    if not (f"Received SampleKind.PUT ('{key}': 'Put from Python!')" in storageout):
-        z_storage.errors.append("z_storage didn't catch put")
-    if not (
-        f"Received SampleKind.PUT ('{pub_key}': '[   1] Pub from Python!')"
-        in storageout
-    ):
-        z_storage.errors.append("z_storage didn't catch second z_pub")
-    if not (f"Received SampleKind.DELETE ('{key}': '')" in storageout):
-        z_storage.errors.append("z_storage didn't catch delete")
-    if not (f"Received Query '{key}'" in storageout):
-        z_storage.errors.append("z_storage didn't catch query")
-    if any(("z_storage" in error) for error in z_storage.errors):
-        z_storage.dbg()
+        pytest.fail(error)
 
-    assert not z_sub.errors
-    assert not z_storage.errors
-    assert not z_get.errors
+    storage_output = "".join(z_storage.stdout)
+    assert storage_output.count(f"Received Query '{key}'") == 2, storage_output
 
 
 def test_z_pull_z_sub_queued(pyrun):
