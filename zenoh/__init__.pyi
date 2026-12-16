@@ -506,7 +506,10 @@ class Liveliness:
         timeout: float | int | None = None,
         cancellation_token: CancellationToken | None = None,
     ) -> Handler[Reply]:
-        """Query :class:`LivelinessToken` with matching key expressions."""
+        """Query :class:`LivelinessToken` with matching key expressions.
+
+        :param timeout: The query timeout, in seconds (``float`` or ``int``).
+        """
 
     @overload
     def get(
@@ -517,7 +520,10 @@ class Liveliness:
         timeout: float | int | None = None,
         cancellation_token: CancellationToken | None = None,
     ) -> _H:
-        """Query :class:`LivelinessToken` with matching key expressions."""
+        """Query :class:`LivelinessToken` with matching key expressions.
+
+        :param timeout: The query timeout, in seconds (``float`` or ``int``).
+        """
 
     @overload
     def get(
@@ -528,7 +534,10 @@ class Liveliness:
         timeout: float | int | None = None,
         cancellation_token: CancellationToken | None = None,
     ) -> None:
-        """Query :class:`LivelinessToken` with matching key expressions."""
+        """Query :class:`LivelinessToken` with matching key expressions.
+
+        :param timeout: The query timeout, in seconds (``float`` or ``int``).
+        """
 
     @overload
     def declare_subscriber(
@@ -1521,6 +1530,8 @@ class Session:
         """Query data from the matching queryables in the system.
 
         This is a shortcut for declaring a :class:`Querier` and calling get on it.
+
+        :param timeout: The query timeout, in seconds (``float`` or ``int``).
         """
 
     @overload
@@ -1547,6 +1558,8 @@ class Session:
         """Query data from the matching queryables in the system.
 
         This is a shortcut for declaring a :class:`Querier` and calling get on it.
+
+        :param timeout: The query timeout, in seconds (``float`` or ``int``).
         """
 
     @overload
@@ -1573,6 +1586,8 @@ class Session:
         """Query data from the matching queryables in the system.
 
         This is a shortcut for declaring a :class:`Querier` and calling get on it.
+
+        :param timeout: The query timeout, in seconds (``float`` or ``int``).
         """
 
     @overload
@@ -1664,7 +1679,10 @@ class Session:
         express: bool | None = None,
         allowed_destination: Locality | None = None,
     ) -> Querier:
-        """Create a :class:`Querier` for the given key expression."""
+        """Create a :class:`Querier` for the given key expression.
+
+        :param timeout: The timeout of the queries sent by the querier, in seconds (``float`` or ``int``).
+        """
 
     def liveliness(self) -> Liveliness:
         """Obtain a :class:`Liveliness` instance tied to this Zenoh session."""
