@@ -15,7 +15,7 @@
 #
 [package]
 name = "zenoh-python"
-version = "1.10.2"
+version = "1.10.2+10-g39c7e8e"
 authors = [
   "kydos <angelo@icorsaro.net>",
   "Julien Enoch <julien@enoch.fr>",
